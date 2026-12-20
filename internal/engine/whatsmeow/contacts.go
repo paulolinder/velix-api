@@ -116,12 +116,17 @@ func (e *Engine) GetBlocklist(ctx context.Context, instanceID string) ([]string,
 	if err != nil {
 		return nil, err
 	}
-	bl, err := mi.getClient().GetBlocklist(ctx)
+	bl, err := mi.getClient().GetBlocklist(ctx, "")
 	if err != nil {
 		return nil, fmt.Errorf("get blocklist: %w", err)
 	}
-	jids := make([]string, len(bl.JIDs))
-	for i, j := range bl.JIDs {
+	jids := make([]string, len(bl.Items))
+	for i, it := range bl.Items {
+		// prefere o número (PN), formato que a API sempre devolveu; LID só se o PN não vier
+		j := it.PN
+		if j.IsEmpty() {
+			j = it.LID
+		}
 		jids[i] = j.ToNonAD().String()
 	}
 	return jids, nil
@@ -136,7 +141,7 @@ func (e *Engine) BlockContact(ctx context.Context, instanceID, jid string) error
 	if err != nil {
 		return fmt.Errorf("invalid JID %q: %w", jid, err)
 	}
-	_, err = mi.getClient().UpdateBlocklist(ctx, parsed, waevents.BlocklistChangeActionBlock)
+	_, err = mi.getClient().UpdateBlocklist(ctx, parsed, waevents.BlocklistChangeActionBlock, "")
 	return err
 }
 
@@ -149,6 +154,6 @@ func (e *Engine) UnblockContact(ctx context.Context, instanceID, jid string) err
 	if err != nil {
 		return fmt.Errorf("invalid JID %q: %w", jid, err)
 	}
-	_, err = mi.getClient().UpdateBlocklist(ctx, parsed, waevents.BlocklistChangeActionUnblock)
+	_, err = mi.getClient().UpdateBlocklist(ctx, parsed, waevents.BlocklistChangeActionUnblock, "")
 	return err
 }
